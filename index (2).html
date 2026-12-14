@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เกมต่อจิ๊กซอว์ – แข่งความเร็ว</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#140f33; --card:#221b55; --pink:#ff5d8f; --sun:#ffd23f; --mint:#2ee6c5; --lilac:#8b7bff;
+    --text:#f6f3ff; --muted:#b9b1ee; --ok:#2ee6c5; --warn:#ffd23f; --bad:#ff8a8a;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{margin:0;min-height:100vh;font-family:'Sarabun',sans-serif;color:var(--text);
+    background:radial-gradient(900px 600px at 5% -10%,#4a35c066,transparent),
+               radial-gradient(800px 500px at 100% 0%,#ff5d8f38,transparent),
+               radial-gradient(700px 500px at 50% 115%,#2ee6c533,transparent),var(--ink);
+    background-attachment:fixed}
+  h1,h2,.timer,.code,.win,button.big{font-family:'Kanit',sans-serif}
+  :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+  header{padding:14px 22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{display:grid;grid-template-columns:repeat(2,18px);gap:3px;transform:rotate(-8deg)}
+  .logo i{height:18px;border-radius:5px 5px 5px 2px;background:var(--pink)}
+  .logo i:nth-child(2){background:var(--sun);border-radius:5px 5px 2px 5px}
+  .logo i:nth-child(3){background:var(--mint);border-radius:5px 2px 5px 5px}
+  .logo i:nth-child(4){background:var(--lilac);border-radius:2px 5px 5px 5px}
+  header h1{margin:0;font-size:1.6rem;letter-spacing:.01em}
+  nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{font-family:inherit;font-size:1rem;border:0;border-radius:12px;padding:9px 16px;cursor:pointer;color:var(--text);background:#ffffff1c;transition:background .15s,transform .1s}
+  button:hover{background:#ffffff30}
+  button:active{transform:translateY(2px)}
+  button.primary{background:linear-gradient(135deg,var(--sun),var(--pink));color:#2a0d3d;font-weight:700;box-shadow:0 5px 0 #a3305c}
+  button.primary:hover{filter:brightness(1.07)}
+  button.primary:active{box-shadow:0 2px 0 #a3305c;transform:translateY(3px)}
+  button.primary:disabled{filter:grayscale(.6);opacity:.7}
+  button.big{font-size:1.25rem;padding:12px 30px}
+  .pill{padding:6px 14px;border-radius:99px;background:#ffffff1a;font-size:.9rem}
+  .pill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-right:7px}
+  .pill.on::before{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+  main{max-width:1000px;margin:12px auto 40px;padding:0 14px}
+  .card{background:#221b55b8;backdrop-filter:blur(10px);border:1px solid #ffffff1f;border-radius:22px;padding:24px;box-shadow:0 20px 50px #0006}
+  h2{margin-top:0;color:var(--sun);font-size:1.6rem}
+  label.t{display:block;font-weight:600;margin:16px 0 7px;color:var(--muted)}
+  input[type=text],input:not([type]),select{font-family:inherit;font-size:1rem;padding:10px 12px;border:1px solid #ffffff33;border-radius:10px;width:100%;color:var(--text);background:#0d0926aa}
+  input::placeholder{color:#8e86c9}
+  select option{background:#221b55}
+  input[type=file]{color:var(--muted);max-width:100%}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .seg label{background:#ffffff14;border:1px solid #ffffff1f;border-radius:12px;padding:9px 14px;cursor:pointer;transition:background .15s}
+  .seg label:hover{background:#ffffff26}
+  .seg label:has(input:checked){background:var(--mint);border-color:var(--mint);color:#06332c;font-weight:700}
+  .seg label:has(input:focus-visible){outline:3px solid var(--sun)}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  #preview{display:block;width:150px;height:150px;object-fit:cover;border-radius:14px;margin-top:10px;border:3px solid #ffffff40;box-shadow:0 8px 20px #0006;transform:rotate(-2deg)}
+  .msg{color:var(--bad);min-height:1.3em}
+  .small{font-size:.9rem;color:var(--muted)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+
+  /* ---------- หน้าเกม ---------- */
+  .gamebar{display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:center;background:#221b55c8;border:1px solid #ffffff1f;border-radius:16px;padding:10px 18px;margin-bottom:14px}
+  .timer{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sun);text-shadow:0 0 20px #ffd23f55}
+  .gamewrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:flex-start}
+  .board{display:grid;width:min(92vw,540px);aspect-ratio:1;gap:3px;background:#0d0926;padding:7px;border-radius:22px;box-shadow:0 24px 60px #000a,0 0 0 3px #ffffff22}
+  .tile{background-image:var(--img);border-radius:7px;cursor:pointer;box-shadow:inset 0 0 0 1px #ffffff45,0 1px 3px #000a;transition:transform .15s,filter .15s}
+  .tile:hover{transform:translateY(-2px);filter:brightness(1.12)}
+  .tile.sel{transform:scale(1.09);z-index:2;outline:3px solid var(--sun);box-shadow:0 10px 24px #000b}
+  .tile.ok{box-shadow:inset 0 0 0 3px var(--mint)}
+  .tile.pop{animation:pop .28s}
+  @keyframes pop{40%{transform:scale(1.14)}}
+  .side{background:#221b55c8;border:1px solid #ffffff1f;border-radius:18px;padding:14px;width:210px;text-align:center}
+  .side img{width:100%;border-radius:10px}
+  .side button{margin-top:10px;width:100%}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Kanit',sans-serif;font-size:10rem;font-weight:700;color:var(--sun);text-shadow:0 0 60px #ff5d8f;background:#140f33cc;z-index:10}
+  #oppBox{background:#221b55c8;border:1px solid #ffffff1f;border-radius:16px;padding:10px 18px;margin-bottom:14px;display:flex;gap:14px;align-items:center}
+  .bar{flex:1;height:14px;background:#ffffff1f;border-radius:7px;overflow:hidden}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--sun));transition:width .4s}
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+
+  .code{font-size:5rem;font-weight:700;letter-spacing:.3em;padding-left:.3em;color:var(--sun);text-align:center;text-shadow:0 0 36px #ffd23f66}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{padding:10px 8px;border-bottom:1px solid #ffffff1a;text-align:left}
+  th{background:#ffffff14;color:var(--muted)}
+  tr:nth-child(1) td:first-child::before{content:"🥇 "}
+  tr:nth-child(2) td:first-child::before{content:"🥈 "}
+  tr:nth-child(3) td:first-child::before{content:"🥉 "}
+  .win{font-size:1.7rem;color:var(--mint);font-weight:700}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span><h1>เกมต่อจิ๊กซอว์</h1></div>
+  <nav>
+    <button data-go="setup">เล่นใหม่</button>
+    <button data-go="board">🏆 ตารางคะแนน</button>
+    <span id="dbPill" class="pill">กำลังเชื่อมต่อ…</span>
+  </nav>
+</header>
+
+<main>
+  <!-- ========== หน้าตั้งค่าเกม ========== -->
+  <section id="scr-setup" class="screen card">
+    <h2>ตั้งค่าเกม</h2>
+
+    <label class="t">โหมดการเล่น</label>
+    <div class="seg">
+      <label><input type="radio" name="mode" value="solo" checked> เล่นคนเดียว</label>
+      <label><input type="radio" name="mode" value="turn"> 2 คน ผลัดกันเล่น (เครื่องเดียว)</label>
+      <label><input type="radio" name="mode" value="online"> 2 คน แข่งพร้อมกัน (2 เครื่อง)</label>
+    </div>
+
+    <div id="roleBox" hidden>
+      <label class="t">ห้องแข่ง</label>
+      <div class="seg">
+        <label><input type="radio" name="role" value="host" checked> สร้างห้องใหม่</label>
+        <label><input type="radio" name="role" value="guest"> เข้าร่วมห้องด้วยรหัส</label>
+      </div>
+    </div>
+
+    <div class="row">
+      <div><label class="t">ชื่อผู้เล่น 1</label><input id="name1" maxlength="30" placeholder="เช่น สมชาย"></div>
+      <div id="name2Box" hidden><label class="t">ชื่อผู้เล่น 2</label><input id="name2" maxlength="30" placeholder="เช่น สมหญิง"></div>
+      <div id="codeBox" hidden><label class="t">รหัสห้อง (4 หลัก)</label><input id="roomCodeIn" maxlength="4" inputmode="numeric"></div>
+    </div>
+
+    <div id="puzzleOpts">
+      <div class="row">
+        <div>
+          <label class="t">จำนวนชิ้น</label>
+          <div class="seg"><label><input type="radio" name="pieces" value="9"> 9 ชิ้น</label><label><input type="radio" name="pieces" value="16" checked> 16 ชิ้น</label><label><input type="radio" name="pieces" value="25"> 25 ชิ้น</label><label><input type="radio" name="pieces" value="36"> 36 ชิ้น</label><label><input type="radio" name="pieces" value="49"> 49 ชิ้น</label><label><input type="radio" name="pieces" value="64"> 64 ชิ้น</label></div>
+        </div>
+        <div>
+          <label class="t">รูปภาพ (แนบเองได้)</label>
+          <input type="file" id="fileIn" accept="image/*">
+          <img id="preview" alt="ตัวอย่างรูป">
+        </div>
+      </div>
+    </div>
+
+    <div class="btns"><button class="primary big" id="btnStart">เริ่มเกม ▶</button></div>
+    <p class="msg" id="setupMsg"></p>
+  </section>
+
+  <!-- ========== ห้องรอ (โหมดออนไลน์) ========== -->
+  <section id="scr-lobby" class="screen card" hidden>
+    <h2>ห้องแข่ง</h2>
+    <p>บอกรหัสนี้ให้เพื่อนเพื่อเข้าห้อง</p>
+    <div class="code" id="lobbyCode">----</div>
+    <p id="lobbyInfo" style="text-align:center"></p>
+    <div class="btns" style="justify-content:center">
+      <button class="primary big" id="btnHostStart" hidden>เริ่มแข่ง!</button>
+      <button id="btnCopy">คัดลอกลิงก์เชิญ</button>
+      <button id="btnLeave">ออกจากห้อง</button>
+    </div>
+  </section>
+
+  <!-- ========== หน้าเปลี่ยนตา (โหมดผลัดกันเล่น) ========== -->
+  <section id="scr-turn" class="screen card" hidden style="text-align:center">
+    <h2 id="turnTitle"></h2>
+    <p id="turnText"></p>
+    <button class="primary big" id="btnTurnGo">พร้อมแล้ว เริ่ม!</button>
+  </section>
+
+  <!-- ========== หน้าเล่นเกม ========== -->
+  <section id="scr-game" class="screen" hidden>
+    <div class="gamebar">
+      <div>ผู้เล่น: <b id="gPlayer"></b></div>
+      <div class="timer" id="gTimer">00:00.0</div>
+      <div>ย้าย <b id="gMoves">0</b> ครั้ง</div>
+      <div>ถูกที่ <b id="gProg">0%</b></div>
+    </div>
+    <div id="oppBox" hidden>
+      <span>คู่แข่ง: <b id="oppName"></b></span>
+      <div class="bar"><div id="oppBar"></div></div>
+      <span id="oppText">0%</span>
+    </div>
+    <div class="gamewrap">
+      <div id="board" class="board"></div>
+      <div class="side">
+        <p><b>ภาพต้นฉบับ</b></p>
+        <img id="refImg" alt="ภาพต้นฉบับ">
+        <p class="small">คลิกชิ้นที่ 1 แล้วคลิกชิ้นที่ 2 เพื่อสลับตำแหน่ง</p>
+        <label><input type="checkbox" id="chkHint"> ไฮไลต์ชิ้นที่ถูกที่</label>
+        <button id="btnGiveUp">ยอมแพ้</button>
+      </div>
+    </div>
+    <div id="countdown" class="overlay" hidden></div>
+  </section>
+
+  <!-- ========== หน้าผลลัพธ์ ========== -->
+  <section id="scr-result" class="screen card" hidden>
+    <h2 id="resTitle">ผลการเล่น</h2>
+    <div id="resBody"></div>
+    <div class="btns">
+      <button class="primary" data-go="setup">เล่นอีกครั้ง</button>
+      <button data-go="board">ดูตารางคะแนน</button>
+    </div>
+  </section>
+
+  <!-- ========== ตารางคะแนน ========== -->
+  <section id="scr-board" class="screen card" hidden>
+    <h2>🏆 ตารางคะแนน (เร็วที่สุด 20 อันดับ)</h2>
+    <div class="row">
+      <select id="boardPieces">
+        <option value="">ทุกขนาด</option>
+        <option value="9">9 ชิ้น</option><option value="16">16 ชิ้น</option>
+        <option value="25">25 ชิ้น</option><option value="36">36 ชิ้น</option>
+        <option value="49">49 ชิ้น</option><option value="64">64 ชิ้น</option>
+      </select>
+      <span class="small" id="boardSrc"></span>
+    </div>
+    <table>
+      <thead><tr><th>อันดับ</th><th>ชื่อ</th><th>ชิ้น</th><th>เวลา</th><th>ย้าย</th><th>โหมด</th><th>วันที่</th></tr></thead>
+      <tbody id="boardBody"></tbody>
+    </table>
+  </section>
+</main>
+
+<canvas id="fx"></canvas>
+
+<script>
+/* =====================================================================
+   ส่วนที่ 1 : ตัวช่วยทั่วไป
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// แปลงมิลลิวินาทีเป็น "นาที:วินาที.ทศนิยม"
+function fmt(ms){
+  const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, d = Math.floor(ms / 100) % 10;
+  return `${pad(m)}:${pad(s)}.${d}`;
+}
+
+// สลับลำดับแบบสุ่ม (Fisher–Yates) โดยไม่ให้ออกมาเรียงถูกอยู่แล้ว
+function shuffle(total){
+  const a = [...Array(total).keys()];
+  do {
+    for (let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+  } while (a.every((v, i) => v === i));
+  return a;
+}
+
+// สลับหน้าจอ
+function show(name){
+  document.querySelectorAll('.screen').forEach(s => s.hidden = (s.id !== 'scr-' + name));
+}
+
+/* =====================================================================
+   ส่วนที่ 2 : คุยกับ Netlify Function (/api) ซึ่งเป็นตัวถือโทเคน Turso
+   ===================================================================== */
+const DB = { ready: false, offset: 0 };   // offset = เวลาเซิร์ฟเวอร์ − เวลาเครื่องนี้
+const now = () => Date.now() + DB.offset;   // ใช้นาฬิกาเซิร์ฟเวอร์ ทำให้ 2 เครื่องนับถอยหลังตรงกัน
+
+// ส่งคำสั่งไปที่ Function — ไม่มีโทเคนและไม่มี SQL ฝั่งหน้าเว็บอีกต่อไป
+async function api(action, data = {}){
+  const res = await fetch('/api', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...data })
+  });
+  let j;
+  try { j = await res.json(); } catch { throw new Error('เซิร์ฟเวอร์ไม่ตอบกลับ (HTTP ' + res.status + ')'); }
+  if (!res.ok) throw new Error(j.error || 'HTTP ' + res.status);
+  if (j.now) DB.offset = j.now - Date.now();
+  return j;
+}
+
+function updateDbStatus(){
+  const p = $('dbPill');
+  p.classList.toggle('on', DB.ready);
+  p.textContent = DB.ready ? 'ออนไลน์' : 'ออฟไลน์ · บันทึกในเครื่อง';
+}
+async function checkDb(){
+  try { await api('ping'); DB.ready = true; } catch (e){ DB.ready = false; console.warn('ติดต่อ /api ไม่ได้:', e.message); }
+  updateDbStatus(); refreshSetupForm();
+}
+
+/* =====================================================================
+   ส่วนที่ 3 : บันทึกผล / อ่านตารางคะแนน
+   ===================================================================== */
+async function saveResult(r){
+  const row = { ...r, created_at: new Date().toISOString() };
+  if (DB.ready){
+    try { return (await api('save', row)).rank; }
+    catch (e){ console.error('บันทึกไม่สำเร็จ', e); }
+  }
+  // สำรอง: เก็บในเบราว์เซอร์
+  const list = JSON.parse(localStorage.getItem('local_results') || '[]');
+  list.push(row);
+  localStorage.setItem('local_results', JSON.stringify(list));
+  return list.filter(x => x.pieces === row.pieces && x.time_ms < row.time_ms).length + 1;
+}
+
+async function loadBoard(){
+  const p = $('boardPieces').value;
+  let rows;
+  $('boardBody').innerHTML = '<tr><td colspan="7">กำลังโหลด...</td></tr>';
+  try {
+    if (DB.ready){
+      rows = (await api('board', { pieces: p ? Number(p) : null })).rows;
+      $('boardSrc').textContent = 'ข้อมูลจากฐานข้อมูลกลาง';
+    } else {
+      rows = JSON.parse(localStorage.getItem('local_results') || '[]')
+        .filter(r => !p || r.pieces == p)
+        .sort((a, b) => a.time_ms - b.time_ms).slice(0, 20);
+      $('boardSrc').textContent = 'ข้อมูลในเครื่องนี้ (ออฟไลน์)';
+    }
+  } catch (e){
+    $('boardBody').innerHTML = `<tr><td colspan="7">โหลดไม่สำเร็จ: ${esc(e.message)}</td></tr>`;
+    return;
+  }
+  const modeName = { solo: 'คนเดียว', turn: 'ผลัดกัน', online: 'แข่ง 2 เครื่อง' };
+  $('boardBody').innerHTML = rows.length ? rows.map((r, i) => `
+    <tr><td>${i + 1}</td><td>${esc(r.player_name)}</td><td>${r.pieces}</td>
+        <td><b>${fmt(r.time_ms)}</b></td><td>${r.moves}</td><td>${modeName[r.mode] || esc(r.mode)}</td>
+        <td>${new Date(r.created_at).toLocaleString('th-TH')}</td></tr>`).join('')
+    : '<tr><td colspan="7">ยังไม่มีข้อมูล</td></tr>';
+}
+
+/* =====================================================================
+   ส่วนที่ 4 : จัดการรูปภาพ (ครอปเป็นสี่เหลี่ยมจัตุรัสและย่อขนาด)
+   ===================================================================== */
+const IMG_SIZE = 500;
+
+function cropToSquare(img){
+  const c = document.createElement('canvas');
+  c.width = c.height = IMG_SIZE;
+  const s = Math.min(img.width, img.height);
+  c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, IMG_SIZE, IMG_SIZE);
+  return c.toDataURL('image/jpeg', 0.8);   // ข้อความ base64 ขนาดเล็ก ส่งเข้าฐานข้อมูลได้
+}
+
+function loadImageFile(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(cropToSquare(img));
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// รูปตั้งต้น (วาดด้วยโค้ด) กรณีไม่ได้แนบรูป
+function defaultImage(){
+  const c = document.createElement('canvas');
+  c.width = c.height = IMG_SIZE;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, IMG_SIZE, IMG_SIZE);
+  grad.addColorStop(0, '#7fb8e6'); grad.addColorStop(1, '#f7c6d9');
+  g.fillStyle = grad; g.fillRect(0, 0, IMG_SIZE, IMG_SIZE);
+  const colors = ['#ffd166', '#06d6a0', '#ef476f', '#118ab2', '#ffffff'];
+  for (let i = 0; i < 18; i++){
+    g.fillStyle = colors[i % colors.length]; g.globalAlpha = .75;
+    g.beginPath();
+    g.arc((i * 97) % IMG_SIZE, (i * 151) % IMG_SIZE, 25 + (i * 13) % 50, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1; g.fillStyle = '#1f3347';
+  g.font = 'bold 72px Sarabun, sans-serif'; g.textAlign = 'center';
+  g.fillText('JIGSAW', IMG_SIZE / 2, IMG_SIZE / 2 + 24);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+/* =====================================================================
+   ส่วนที่ 5 : ตัวเกมจิ๊กซอว์ (คลิกสองชิ้นเพื่อสลับตำแหน่ง)
+   order[ตำแหน่ง] = หมายเลขชิ้น   → ต่อเสร็จเมื่อ order[i] === i ทุกช่อง
+   ===================================================================== */
+class Puzzle {
+  constructor(el, img, n, order, callbacks){
+    Object.assign(this, { el, n, order, cb: callbacks });
+    this.moves = 0; this.sel = -1; this.enabled = false; this.hint = false;
+    el.innerHTML = '';
+    el.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    el.style.setProperty('--img', `url(${img})`);
+    this.tiles = order.map((_, pos) => {
+      const d = document.createElement('div');
+      d.className = 'tile';
+      d.onclick = () => this.click(pos);
+      el.appendChild(d);
+      return d;
+    });
+    this.paintAll();
+  }
+  paint(pos){
+    const id = this.order[pos], n = this.n, t = this.tiles[pos];
+    const row = Math.floor(id / n), col = id % n;
+    t.style.backgroundSize = `${n * 100}% ${n * 100}%`;
+    t.style.backgroundPosition = `${col * 100 / (n - 1)}% ${row * 100 / (n - 1)}%`;
+    t.classList.toggle('ok', this.hint && id === pos);
+    t.classList.toggle('sel', pos === this.sel);
+  }
+  paintAll(){ this.tiles.forEach((_, p) => this.paint(p)); }
+  click(pos){
+    if (!this.enabled) return;
+    if (this.sel < 0){ this.sel = pos; this.paint(pos); return; }   // เลือกชิ้นแรก
+    const a = this.sel; this.sel = -1;
+    if (a !== pos){
+      [this.order[a], this.order[pos]] = [this.order[pos], this.order[a]];  // สลับ
+      this.moves++;
+    }
+    this.paint(a); this.paint(pos);
+    if (a !== pos) [a, pos].forEach(q => { const t = this.tiles[q]; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); });
+    if (a !== pos){
+      this.cb.onMove?.(this);
+      if (this.isSolved()){ this.enabled = false; this.cb.onSolved?.(this); }
+    }
+  }
+  correct(){ return this.order.filter((id, p) => id === p).length; }
+  progress(){ return Math.round(this.correct() * 100 / this.order.length); }
+  isSolved(){ return this.correct() === this.order.length; }
+  setHint(v){ this.hint = v; this.paintAll(); }
+}
+
+/* =====================================================================
+   ส่วนที่ 6 : ตัวจับเวลา / นับถอยหลัง / การ poll ข้อมูล
+   ===================================================================== */
+const timer = {
+  start: 0, id: null,
+  begin(){
+    this.start = performance.now();
+    this.id = setInterval(() => $('gTimer').textContent = fmt(performance.now() - this.start), 100);
+  },
+  stop(){
+    clearInterval(this.id); this.id = null;
+    const ms = Math.round(performance.now() - this.start);
+    $('gTimer').textContent = fmt(ms);
+    return ms;
+  }
+};
+
+// นับถอยหลังจนถึงเวลา untilMs (epoch ms)
+function countdown(untilMs){
+  return new Promise(resolve => {
+    const ov = $('countdown'); ov.hidden = false;
+    const tick = () => {
+      const left = untilMs - now();
+      if (left <= 0){ ov.hidden = true; resolve(); return; }
+      ov.textContent = Math.ceil(left / 1000);
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+
+const state = { mode: 'solo', n: 4, image: null, puzzle: null, pollId: null, room: null, onMove: null };
+
+function poll(fn, ms = 1500){
+  stopPoll();
+  const run = async () => { try { await fn(); } catch (e){ console.error(e); } };
+  run();
+  state.pollId = setInterval(run, ms);
+}
+function stopPoll(){ clearInterval(state.pollId); state.pollId = null; }
+
+function leaveGame(){
+  stopPoll();
+  if (timer.id) timer.stop();
+  if (state.puzzle) state.puzzle.enabled = false;
+  $('countdown').hidden = true;
+  state.onMove = null;
+}
+
+/* =====================================================================
+   ส่วนที่ 7 : เล่น 1 รอบ (ใช้ร่วมกันทุกโหมด)
+   ===================================================================== */
+async function playRound(name, order, startAt, onDone){
+  show('game');
+  $('gPlayer').textContent = name;
+  $('gMoves').textContent = 0;
+  $('gTimer').textContent = '00:00.0';
+  $('refImg').src = state.image;
+  state.puzzle = new Puzzle($('board'), state.image, state.n, order.slice(), {
+    onMove: p => {
+      $('gMoves').textContent = p.moves;
+      $('gProg').textContent = p.progress() + '%';
+      state.onMove?.(p);
+    },
+    onSolved: p => onDone({ time_ms: timer.stop(), moves: p.moves })
+  });
+  $('gProg').textContent = state.puzzle.progress() + '%';
+  state.puzzle.setHint($('chkHint').checked);
+  await countdown(startAt);
+  if (!state.puzzle) return;
+  state.puzzle.enabled = true;
+  timer.begin();
+}
+
+/* ---------- โหมด 1 : เล่นคนเดียว ---------- */
+function startSolo(name){
+  $('oppBox').hidden = true;
+  playRound(name, shuffle(state.n ** 2), now() + 3000, async r => {
+    const rank = await saveResult({ player_name: name, pieces: state.n ** 2, ...r, mode: 'solo' });
+    showResult('🎉 ต่อเสร็จแล้ว!',
+      `<p class="win">${esc(name)} ใช้เวลา ${fmt(r.time_ms)}</p><p>ย้ายทั้งหมด ${r.moves} ครั้ง · 🏅 อันดับที่ ${rank} ของ ${state.n ** 2} ชิ้น</p>`);
+  });
+}
+
+/* ---------- โหมด 2 : ผลัดกันเล่นบนเครื่องเดียว (ใช้ภาพสลับชุดเดียวกัน) ---------- */
+function startTurn(names){
+  $('oppBox').hidden = true;
+  const order = shuffle(state.n ** 2);
+  const results = [];
+  const runTurn = i => {
+    show('turn');
+    $('turnTitle').textContent = `ตาของ ${names[i]}`;
+    $('turnText').textContent = i === 0
+      ? 'ให้ผู้เล่นคนที่ 2 หันหน้าออกไปก่อนนะ 😄'
+      : `${names[0]} ทำเวลาไว้ ${fmt(results[0].time_ms)} — ลองทำให้เร็วกว่านี้!`;
+    $('btnTurnGo').onclick = () => playRound(names[i], order, now() + 3000, async r => {
+      results.push({ name: names[i], ...r });
+      await saveResult({ player_name: names[i], pieces: state.n ** 2, ...r, mode: 'turn' });
+      if (i === 0) runTurn(1); else showCompare(results[0], results[1]);
+    });
+  };
+  runTurn(0);
+}
+
+function showCompare(a, b){
+  let head;
+  if (a.time_ms === b.time_ms) head = 'เสมอกัน!';
+  else head = `🏆 ${esc((a.time_ms < b.time_ms ? a : b).name)} ชนะ!`;
+  const line = r => r.time_ms < 0
+    ? `<tr><td>${esc(r.name)}</td><td colspan="2">ยอมแพ้</td></tr>`
+    : `<tr><td>${esc(r.name)}</td><td>${fmt(r.time_ms)}</td><td>${r.moves}</td></tr>`;
+  showResult('ผลการแข่งขัน', `<p class="win">${head}</p>
+    <table><tr><th>ผู้เล่น</th><th>เวลา</th><th>ย้าย</th></tr>${line(a)}${line(b)}</table>
+    <p class="small">ต่างกัน ${fmt(Math.abs(a.time_ms - b.time_ms))}</p>`);
+}
+
+function showResult(title, html){
+  leaveGame();
+  if (/class="win"/.test(html)) confetti();
+  $('resTitle').textContent = title;
+  $('resBody').innerHTML = html;
+  show('result');
+}
+
+/* ---------- โหมด 3 : แข่งพร้อมกัน 2 เครื่อง (ผ่าน Function + Turso) ---------- */
+async function hostRoom(name){
+  const order = shuffle(state.n ** 2);
+  const { code, key } = await api('createRoom', { name, pieces: state.n ** 2, image: state.image, order });
+  state.room = { code, key, order, role: 'host', me: name, opp: null };
+  $('lobbyCode').textContent = code;
+  $('lobbyInfo').textContent = 'รอผู้เล่นคนที่ 2 เข้าห้อง...';
+  $('btnHostStart').hidden = true;
+  $('btnCopy').hidden = false;
+  show('lobby');
+  poll(async () => {
+    const r = await api('room', { code });
+    if (r.guest_name){
+      state.room.opp = r.guest_name;
+      $('lobbyInfo').textContent = `✅ ${r.guest_name} เข้าห้องแล้ว พร้อมแข่ง!`;
+      $('btnHostStart').hidden = false;
+    }
+  });
+}
+
+async function hostStart(){
+  const R = state.room;
+  const { started_at } = await api('start', { code: R.code, key: R.key });
+  beginOnline(started_at);
+}
+
+async function joinRoom(name, code){
+  const r = await api('joinRoom', { code, name });
+  state.n = Math.sqrt(r.pieces);
+  state.image = r.image;
+  state.room = { code, key: r.key, order: r.order, role: 'guest', me: name, opp: r.host_name };
+  $('lobbyCode').textContent = code;
+  $('lobbyInfo').textContent = `เข้าห้องของ ${r.host_name} แล้ว — รอเจ้าของห้องกดเริ่ม (${r.pieces} ชิ้น)`;
+  $('btnHostStart').hidden = true;
+  $('btnCopy').hidden = true;
+  show('lobby');
+  poll(async () => {
+    const s = await api('room', { code });
+    if (s.status === 'playing') beginOnline(s.started_at);
+  });
+}
+
+// ส่งความคืบหน้าแบบไม่ยิงคำขอซ้อนกัน (ส่งค่าล่าสุดเสมอ)
+function makeSender(fn){
+  let busy = false, next = null;
+  const send = async v => {
+    if (busy){ next = v; return; }
+    busy = true;
+    try { await fn(v); } catch (e){ console.error(e); }
+    busy = false;
+    if (next !== null){ const n = next; next = null; send(n); }
+  };
+  return send;
+}
+
+function beginOnline(startedAt){
+  stopPoll();
+  const R = state.room;
+  const me = R.role, opp = me === 'host' ? 'guest' : 'host';   // ใช้ได้แค่ 2 ค่านี้เท่านั้น
+  R.myTime = null; R.oppTime = null;
+  $('oppBox').hidden = false;
+  $('oppName').textContent = R.opp;
+  $('oppBar').style.width = '0%';
+  $('oppText').textContent = '0%';
+
+  const sendProgress = makeSender(p =>
+    api('progress', { code: R.code, role: me, key: R.key, p }));
+  state.onMove = p => sendProgress(p.progress());
+
+  // อ่านสถานะคู่แข่งทุก 1.5 วินาที
+  poll(async () => {
+    const s = await api('room', { code: R.code });
+    const r = { p: s[opp + '_progress'], t: s[opp + '_time'] };
+    $('oppBar').style.width = (r.p || 0) + '%';
+    if (r.t !== null){
+      R.oppTime = r.t;
+      $('oppText').textContent = r.t < 0 ? 'ยอมแพ้' : '🏁 เสร็จแล้ว ' + fmt(r.t);
+    } else $('oppText').textContent = (r.p || 0) + '%';
+    if (R.myTime !== null && R.oppTime !== null) finishOnline();
+    else if (R.myTime !== null) renderOnlineWaiting();
+  });
+
+  playRound(R.me, R.order, startedAt, async r => {
+    R.myTime = r.time_ms; R.myMoves = r.moves;
+    await api('finish', { code: R.code, role: me, key: R.key, time: r.time_ms });
+    await saveResult({ player_name: R.me, pieces: state.n ** 2, ...r, mode: 'online', room_code: R.code });
+    if (R.oppTime !== null) finishOnline(); else renderOnlineWaiting();
+  });
+}
+
+function renderOnlineWaiting(){
+  const R = state.room;
+  $('resTitle').textContent = R.myTime < 0 ? 'คุณยอมแพ้' : '🎉 ต่อเสร็จแล้ว!';
+  $('resBody').innerHTML = (R.myTime < 0 ? '' : `<p class="win">${esc(R.me)} ใช้เวลา ${fmt(R.myTime)}</p>`)
+    + `<p>⏳ รอ ${esc(R.opp)} ต่อให้เสร็จ...</p>`;
+  show('result');
+}
+
+function finishOnline(){
+  const R = state.room;
+  stopPoll();
+  const a = { name: R.me, time_ms: R.myTime, moves: R.myMoves ?? '-' };
+  const b = { name: R.opp, time_ms: R.oppTime, moves: '-' };
+  if (a.time_ms < 0 && b.time_ms < 0) showResult('ผลการแข่งขัน', '<p>ทั้งสองคนยอมแพ้ ไม่มีผู้ชนะ</p>');
+  else if (a.time_ms < 0) showResult('ผลการแข่งขัน', `<p class="win">🏆 ${esc(b.name)} ชนะ!</p><p>คุณยอมแพ้</p>`);
+  else if (b.time_ms < 0) showResult('ผลการแข่งขัน', `<p class="win">🏆 ${esc(a.name)} ชนะ!</p><p>${esc(b.name)} ยอมแพ้ · เวลาของคุณ ${a.time_ms >= 0 ? fmt(a.time_ms) : '-'}</p>`);
+  else showCompare(a, b);
+}
+
+/* =====================================================================
+   ส่วนที่ 8 : ปุ่มและเหตุการณ์ต่าง ๆ บนหน้าจอ
+   ===================================================================== */
+function refreshSetupForm(){
+  state.mode = document.querySelector('input[name=mode]:checked').value;
+  const role = document.querySelector('input[name=role]:checked').value;
+  const online = state.mode === 'online';
+  $('roleBox').hidden = !online;
+  $('name2Box').hidden = state.mode !== 'turn';
+  $('codeBox').hidden = !(online && role === 'guest');
+  $('puzzleOpts').hidden = online && role === 'guest';
+  $('setupMsg').textContent = online && !DB.ready ? 'โหมดนี้ต้องออนไลน์ — เปิดเกมผ่านลิงก์ Netlify' : '';
+}
+document.querySelectorAll('input[name=mode], input[name=role]').forEach(el => el.onchange = refreshSetupForm);
+
+$('fileIn').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  state.image = await loadImageFile(f);
+  $('preview').src = state.image;
+};
+
+$('btnStart').onclick = async () => {
+  const name1 = $('name1').value.trim();
+  const msg = $('setupMsg');
+  msg.textContent = '';
+  if (!name1) { msg.textContent = 'กรุณากรอกชื่อผู้เล่น'; return; }
+  state.n = Math.sqrt(Number(document.querySelector('input[name=pieces]:checked').value));
+  localStorage.setItem('jig_name', name1);
+  if (!state.image) state.image = $('preview').src;
+
+  try {
+    if (state.mode === 'solo') startSolo(name1);
+    else if (state.mode === 'turn'){
+      const name2 = $('name2').value.trim();
+      if (!name2) { msg.textContent = 'กรุณากรอกชื่อผู้เล่นคนที่ 2'; return; }
+      startTurn([name1, name2]);
+    } else {
+      if (!DB.ready) { msg.textContent = 'โหมดนี้ต้องออนไลน์ — เปิดเกมผ่านลิงก์ Netlify'; return; }
+      const role = document.querySelector('input[name=role]:checked').value;
+      $('btnStart').disabled = true;
+      if (role === 'host') await hostRoom(name1);
+      else {
+        const code = $('roomCodeIn').value.trim();
+        if (!/^\d{4}$/.test(code)) { msg.textContent = 'รหัสห้องต้องเป็นตัวเลข 4 หลัก'; return; }
+        await joinRoom(name1, code);
+      }
+    }
+  } catch (e){
+    msg.textContent = 'เกิดข้อผิดพลาด: ' + e.message;
+  } finally {
+    $('btnStart').disabled = false;
+  }
+};
+
+$('btnHostStart').onclick = () => hostStart().catch(e => alert(e.message));
+$('btnLeave').onclick = () => { leaveGame(); show('setup'); };
+$('chkHint').onchange = e => state.puzzle?.setHint(e.target.checked);
+
+$('btnGiveUp').onclick = async () => {
+  if (!confirm('ยอมแพ้รอบนี้ใช่ไหม?')) return;
+  if (state.mode === 'online' && state.room){
+    const R = state.room;
+    R.myTime = -1;
+    if (timer.id) timer.stop();
+    state.puzzle.enabled = false;
+    await api('finish', { code: R.code, role: R.role, key: R.key, time: -1 }).catch(console.error);
+    if (R.oppTime !== null) finishOnline(); else renderOnlineWaiting();
+  } else {
+    leaveGame(); show('setup');
+  }
+};
+
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+  leaveGame();
+  show(b.dataset.go);
+  if (b.dataset.go === 'board') loadBoard();
+});
+$('boardPieces').onchange = loadBoard;
+
+// ----- ลิงก์เชิญเพื่อน -----
+$('btnCopy').onclick = async () => {
+  const u = location.origin + location.pathname + '?room=' + state.room.code;
+  try { await navigator.clipboard.writeText(u); $('btnCopy').textContent = 'คัดลอกแล้ว ✓'; }
+  catch { prompt('ส่งลิงก์นี้ให้เพื่อน', u); }
+};
+
+// ----- พลุฉลองชัยชนะ -----
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('fx'), g = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ff5d8f', '#ffd23f', '#2ee6c5', '#8b7bff', '#ffffff'];
+  const ps = Array.from({ length: 150 }, () => ({ x: c.width / 2, y: c.height * .35, vx: (Math.random() - .5) * 18,
+    vy: -Math.random() * 15 - 4, s: 7 + Math.random() * 8, r: Math.random() * 6, c: cols[Math.random() * 5 | 0] }));
+  let f = 0;
+  (function step(){
+    g.clearRect(0, 0, c.width, c.height);
+    ps.forEach(p => {
+      p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += .2;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); g.restore();
+    });
+    if (++f < 160) requestAnimationFrame(step); else g.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+// ----- เริ่มต้นโปรแกรม -----
+$('preview').src = defaultImage();
+$('name1').value = localStorage.getItem('jig_name') || '';
+const invite = new URLSearchParams(location.search).get('room');
+if (/^\d{4}$/.test(invite || '')){      // เปิดจากลิงก์เชิญ → เข้าโหมดเข้าห้องให้เลย
+  document.querySelector('input[name=mode][value=online]').checked = true;
+  document.querySelector('input[name=role][value=guest]').checked = true;
+  $('roomCodeIn').value = invite;
+}
+updateDbStatus();
+refreshSetupForm();
+checkDb();
+</script>
+</body>
+</html>
